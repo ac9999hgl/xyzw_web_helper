@@ -248,6 +248,21 @@ function addLog(level, category, message, meta = {}) {
   console.log(`[${level}] [${category}] ${message}`, meta);
 }
 
+// ==================== 进程异常兜底 ====================
+// 未捕获异常 / 未处理 Promise rejection 只记录日志，不让单个角色或异步异常拖垮整个进程，避免整轮中断后整批角色漏掉
+process.on("uncaughtException", (err) => {
+  addLog("ERROR", "process", "未捕获异常(uncaughtException)", {
+    error: err?.message || String(err),
+    stack: err?.stack,
+  });
+});
+process.on("unhandledRejection", (reason) => {
+  addLog("ERROR", "process", "未处理的 Promise rejection(unhandledRejection)", {
+    error: reason?.message || String(reason),
+    stack: reason?.stack,
+  });
+});
+
 // ==================== Token 加载 ====================
 async function loadTokens() {
   const { data, error } = await supabase
